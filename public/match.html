@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Add Match Result</title>
+  <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="/">Leaderboard</a>
+      <a href="/register.html">Register Team</a>
+      <a href="/match.html" class="active">Add Match</a>
+    </nav>
+    <div class="card">
+      <h1>Add Match Result</h1>
+      <form id="form" style="display:grid;gap:12px">
+        <div class="form-row">
+          <div>
+            <label for="home">Home team</label>
+            <select id="home"></select>
+          </div>
+          <div>
+            <label for="away">Away team</label>
+            <select id="away"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label for="hg">Home goals</label>
+            <input id="hg" type="number" min="0" step="1" value="0"/>
+          </div>
+          <div>
+            <label for="ag">Away goals</label>
+            <input id="ag" type="number" min="0" step="1" value="0"/>
+          </div>
+        </div>
+        <div>
+          <button class="primary" type="submit">Save Result</button>
+          <a style="margin-left:10px" href="/">View Leaderboard</a>
+        </div>
+      </form>
+    </div>
+  </div>
+  <script>
+    async function loadTeams(){
+      const res = await fetch('/api/teams');
+      const teams = await res.json();
+      const home = document.getElementById('home');
+      const away = document.getElementById('away');
+      home.innerHTML = '';
+      away.innerHTML = '';
+      teams.forEach(t=>{
+        const o1 = document.createElement('option'); o1.value=t.id; o1.textContent=t.name; home.appendChild(o1);
+        const o2 = document.createElement('option'); o2.value=t.id; o2.textContent=t.name; away.appendChild(o2);
+      });
+    }
+    document.getElementById('form').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const homeId = document.getElementById('home').value;
+      const awayId = document.getElementById('away').value;
+      const homeGoals = parseInt(document.getElementById('hg').value,10);
+      const awayGoals = parseInt(document.getElementById('ag').value,10);
+      const res = await fetch('/api/matches',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({homeId, awayId, homeGoals, awayGoals})});
+      if(!res.ok){
+        const j = await res.json().catch(()=>({error:'Error'}));
+        alert(j.error || 'Failed');
+      } else {
+        alert('Saved');
+      }
+    });
+    loadTeams();
+  </script>
+</body>
+</html>

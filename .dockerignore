@@ -1,0 +1,10 @@
+node_modules
+npm-debug.log
+Dockerfile*
+.git
+.gitignore
+.cache
+**/*.md
+**/*.log
+**/.DS_Store
+**/data/db.json

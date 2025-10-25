@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>FC proleagues • Register Team</title>
+  <link rel="icon" href="/logo-fc.svg" type="image/svg+xml"/>
+  <link rel="stylesheet" href="/styles.css"/>
+</head>
+<body>
+  <div class="container">
+    <nav>
+      <a href="/" class="brand" aria-label="FC proleagues home">
+        <img src="/logo-fc.svg" alt="FC proleagues logo"/>
+        <span class="brand-name">FC proleagues</span>
+      </a>
+      <a href="/">Leaderboard</a>
+      <a href="/register.html" class="active">Register Team</a>
+      <a href="/match.html">Add Match</a>
+    </nav>
+    <div class="card">
+      <h1>Register a Team</h1>
+      <form id="form">
+        <label for="name">Team name</label>
+        <input id="name" name="name" placeholder="e.g., FC Example" required />
+        <div class="form-row" style="margin-top:12px">
+          <div>
+            <label for="logo">Team logo image (optional)</label>
+            <input id="logo" name="logo" type="file" accept="image/*" />
+          </div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button class="primary" type="submit">Add Team</button>
+          <button type="button" id="refresh">Refresh List</button>
+        </div>
+      </form>
+      <div style="margin-top:18px">
+        <h3>Existing Teams</h3>
+        <ul id="teams"></ul>
+      </div>
+    </div>
+  </div>
+  <!-- Loading overlay -->
+  <div class="loading-overlay" id="loader" aria-hidden="true">
+    <div class="spinner-fc" role="status" aria-label="Loading">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <defs>
+          <linearGradient id="spinGrad2" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#60a5fa"/>
+            <stop offset="100%" stop-color="#34d399"/>
+          </linearGradient>
+        </defs>
+        <g style="animation:spin 1s linear infinite; transform-origin:32px 32px;">
+          <circle cx="32" cy="32" r="22" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="6"/>
+          <circle cx="32" cy="32" r="22" fill="none" stroke="url(#spinGrad2)" stroke-width="6" stroke-linecap="round" stroke-dasharray="36 18 10 18"/>
+        </g>
+      </svg>
+    </div>
+  </div>
+  <script>
+    const loader = document.getElementById('loader');
+    function showLoader(){ loader.classList.add('active'); }
+    function hideLoader(){ loader.classList.remove('active'); }
+
+    async function fetchTeams(){
+      showLoader();
+      try{
+        const res = await fetch('/api/teams');
+        const teams = await res.json();
+        const ul = document.getElementById('teams');
+        ul.innerHTML = '';
+        teams.forEach(t=>{
+          const li = document.createElement('li');
+          li.style.display = 'flex';
+          li.style.justifyContent = 'space-between';
+          li.style.alignItems = 'center';
+          li.style.gap = '10px';
+          const left = document.createElement('div');
+          left.style.display = 'flex';
+          left.style.alignItems = 'center';
+          left.style.gap = '10px';
+          if(t.logo){
+            const img = document.createElement('img');
+            img.src = t.logo;
+            img.alt = `${t.name} logo`;
+            img.width = 22; img.height = 22;
+            img.style.borderRadius = '50%';
+            img.style.objectFit = 'cover';
+            img.referrerPolicy = 'no-referrer';
+            left.appendChild(img);
+          }
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = t.name;
+          left.appendChild(nameSpan);
+          const del = document.createElement('button');
+          del.textContent = 'Delete';
+          del.setAttribute('data-id', t.id);
+          del.addEventListener('click', async ()=>{
+            if(!confirm(`Delete team "${t.name}"? This will remove its matches.`)) return;
+            showLoader();
+            try{
+              const resp = await fetch(`/api/teams/${encodeURIComponent(t.id)}`, { method: 'DELETE' });
+              if(!resp.ok){
+                const j = await resp.json().catch(()=>({error:'Failed'}));
+                alert(j.error || 'Failed to delete');
+              } else {
+                await fetchTeams();
+              }
+            } finally { hideLoader(); }
+          });
+          li.appendChild(left);
+          li.appendChild(del);
+          ul.appendChild(li);
+        });
+      } finally { hideLoader(); }
+    }
+    document.getElementById('refresh').addEventListener('click', fetchTeams);
+    document.getElementById('form').addEventListener('submit', async (e)=>{
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim();
+      const fileInput = document.getElementById('logo');
+      if(!name) return;
+      showLoader();
+      try{
+        const fd = new FormData();
+        fd.append('name', name);
+        if(fileInput.files && fileInput.files[0]){
+          fd.append('logo', fileInput.files[0]);
+        }
+        const res = await fetch('/api/teams',{method:'POST', body: fd});
+        if(!res.ok){
+          const j = await res.json().catch(()=>({error:'Error'}));
+          alert(j.error || 'Failed');
+        } else {
+          document.getElementById('name').value='';
+          fileInput.value='';
+          try { localStorage.setItem('onboarded','1'); } catch {}
+          await fetchTeams();
+        }
+      } finally { hideLoader(); }
+    });
+    fetchTeams();
+  </script>
+</body>
+</html>
